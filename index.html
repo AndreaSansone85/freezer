@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Freezer Tracker</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- SCHERMATA LOGIN -->
+  <div id="login-screen" class="screen">
+    <div class="login-box">
+      <h1>Freezer Tracker</h1>
+      <p class="subtitle">Accedi per vedere e aggiornare l'elenco condiviso.</p>
+      <form id="login-form">
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" required autocomplete="username" />
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" required autocomplete="current-password" />
+        <button type="submit">Accedi</button>
+        <p id="login-error" class="error"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP PRINCIPALE -->
+  <div id="app-screen" class="screen hidden">
+    <header>
+      <h1>Freezer Tracker</h1>
+      <div class="header-right">
+        <span id="user-email"></span>
+        <button id="logout-btn" class="btn-link">Esci</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button id="tab-attivi" class="tab active">In freezer</button>
+      <button id="tab-storico" class="tab">Storico</button>
+    </nav>
+
+    <main>
+      <!-- TAB: IN FREEZER -->
+      <section id="view-attivi" class="view">
+        <form id="add-form" class="card add-form">
+          <div class="form-row">
+            <div class="form-field grow">
+              <label for="input-nome">Cosa metti nel freezer?</label>
+              <input type="text" id="input-nome" placeholder="Es. Petto di pollo" required />
+            </div>
+            <div class="form-field">
+              <label for="input-categoria">Categoria</label>
+              <select id="input-categoria"></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="input-quantita">Quantità / porzioni</label>
+              <input type="text" id="input-quantita" placeholder="Es. 2 porzioni" />
+            </div>
+            <div class="form-field grow">
+              <label for="input-note">Note (opzionale)</label>
+              <input type="text" id="input-note" placeholder="Es. scongelare in frigo la sera prima" />
+            </div>
+          </div>
+          <div class="form-row form-footer">
+            <span class="who-note">Verrà segnato come aggiunto da <strong id="chi-label">...</strong></span>
+            <button type="submit">Aggiungi al freezer</button>
+          </div>
+        </form>
+
+        <div class="filters">
+          <input type="text" id="search-input" placeholder="Cerca per nome..." />
+          <select id="filtro-categoria">
+            <option value="">Tutte le categorie</option>
+          </select>
+        </div>
+
+        <div id="lista-attivi" class="lista"></div>
+      </section>
+
+      <!-- TAB: STORICO -->
+      <section id="view-storico" class="view hidden">
+        <div class="filters">
+          <input type="text" id="search-input-storico" placeholder="Cerca per nome..." />
+        </div>
+        <div id="lista-storico" class="lista"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
