@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, addDoc, doc, updateDoc, deleteDoc,
-  onSnapshot, query, orderBy, where, serverTimestamp, getDoc, setDoc
+  onSnapshot, query, where, serverTimestamp, getDoc, setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp(firebaseConfig);
@@ -43,6 +43,19 @@ const listaAttivi = document.getElementById('lista-attivi');
 const searchInputStorico = document.getElementById('search-input-storico');
 const listaStorico = document.getElementById('lista-storico');
 
+const errorBanner = document.getElementById('error-banner');
+
+function showError(msg) {
+  console.error(msg);
+  errorBanner.textContent = 'Errore: ' + msg;
+  errorBanner.classList.remove('hidden');
+}
+
+function clearError() {
+  errorBanner.classList.add('hidden');
+  errorBanner.textContent = '';
+}
+
 // --- Popola le select delle categorie ---
 CATEGORIE.forEach(c => {
   const opt = document.createElement('option');
@@ -76,8 +89,12 @@ onAuthStateChanged(auth, async (user) => {
     loginScreen.classList.add('hidden');
     appScreen.classList.remove('hidden');
     userEmailLabel.textContent = user.email;
-    await ensureUserName(user);
-    listenItems();
+    try {
+      await ensureUserName(user);
+      listenItems();
+    } catch (err) {
+      showError(err.message || String(err));
+    }
   } else {
     appScreen.classList.add('hidden');
     loginScreen.classList.remove('hidden');
@@ -119,46 +136,57 @@ function switchTab(tab) {
 // --- Aggiunta item ---
 addForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  clearError();
   const nome = nomeInput.value.trim();
   if (!nome) return;
-  await addDoc(collection(db, 'items'), {
-    nome,
-    categoria: categoriaSelect.value,
-    quantita: quantitaInput.value.trim(),
-    note: noteInput.value.trim(),
-    chi: currentUserName,
-    dataInserimento: serverTimestamp(),
-    dataRimozione: null,
-    attivo: true
-  });
-  addForm.reset();
-  nomeInput.focus();
+  try {
+    await addDoc(collection(db, 'items'), {
+      nome,
+      categoria: categoriaSelect.value,
+      quantita: quantitaInput.value.trim(),
+      note: noteInput.value.trim(),
+      chi: currentUserName,
+      dataInserimento: serverTimestamp(),
+      dataRimozione: null,
+      attivo: true
+    });
+    addForm.reset();
+    nomeInput.focus();
+  } catch (err) {
+    showError(err.message || String(err));
+  }
 });
 
 // --- Ascolto in tempo reale su Firestore ---
 let activeItems = [];
 let historyItems = [];
 
-function listenItems() {
-  const qActive = query(
-    collection(db, 'items'),
-    where('attivo', '==', true),
-    orderBy('dataInserimento', 'asc')
-  );
-  unsubActive = onSnapshot(qActive, snap => {
-    activeItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderActive();
-  });
+// Nota: le query filtrano solo su "attivo" (indice singolo, automatico in
+// Firestore). L'ordinamento per data viene fatto qui in JS invece che con
+// orderBy() nella query, perché un orderBy su un campo diverso da quello del
+// filtro richiederebbe di creare manualmente un indice composito nella
+// console Firebase: con pochi elementi come questi, ordinare lato client è
+// molto più semplice e non richiede alcuna configurazione aggiuntiva.
+function msOf(ts) {
+  return ts && ts.toMillis ? ts.toMillis() : (ts ? new Date(ts).getTime() : 0);
+}
 
-  const qHistory = query(
-    collection(db, 'items'),
-    where('attivo', '==', false),
-    orderBy('dataRimozione', 'desc')
-  );
+function listenItems() {
+  const qActive = query(collection(db, 'items'), where('attivo', '==', true));
+  unsubActive = onSnapshot(qActive, snap => {
+    clearError();
+    activeItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    activeItems.sort((a, b) => msOf(a.dataInserimento) - msOf(b.dataInserimento));
+    renderActive();
+  }, err => showError(err.message || String(err)));
+
+  const qHistory = query(collection(db, 'items'), where('attivo', '==', false));
   unsubHistory = onSnapshot(qHistory, snap => {
+    clearError();
     historyItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    historyItems.sort((a, b) => msOf(b.dataRimozione) - msOf(a.dataRimozione));
     renderHistory();
-  });
+  }, err => showError(err.message || String(err)));
 }
 
 // --- Utility ---
@@ -268,23 +296,38 @@ function renderHistory() {
 // --- Azioni sugli item ---
 async function markRemoved(id) {
   if (!confirm('Segnare questo alimento come tolto dal freezer?')) return;
-  await updateDoc(doc(db, 'items', id), {
-    attivo: false,
-    dataRimozione: serverTimestamp()
-  });
+  clearError();
+  try {
+    await updateDoc(doc(db, 'items', id), {
+      attivo: false,
+      dataRimozione: serverTimestamp()
+    });
+  } catch (err) {
+    showError(err.message || String(err));
+  }
 }
 
 async function restoreItem(id) {
   if (!confirm('Rimettere questo alimento nell\'elenco "In freezer"?')) return;
-  await updateDoc(doc(db, 'items', id), {
-    attivo: true,
-    dataRimozione: null
-  });
+  clearError();
+  try {
+    await updateDoc(doc(db, 'items', id), {
+      attivo: true,
+      dataRimozione: null
+    });
+  } catch (err) {
+    showError(err.message || String(err));
+  }
 }
 
 async function deleteItemConfirm(id) {
   if (!confirm('Eliminare definitivamente questa voce? Non sarà più recuperabile.')) return;
-  await deleteDoc(doc(db, 'items', id));
+  clearError();
+  try {
+    await deleteDoc(doc(db, 'items', id));
+  } catch (err) {
+    showError(err.message || String(err));
+  }
 }
 
 // --- Filtri ---
