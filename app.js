@@ -33,11 +33,13 @@ const viewStorico = document.getElementById('view-storico');
 const addForm = document.getElementById('add-form');
 const nomeInput = document.getElementById('input-nome');
 const categoriaSelect = document.getElementById('input-categoria');
+const posizioneSelect = document.getElementById('input-posizione');
 const quantitaInput = document.getElementById('input-quantita');
 const noteInput = document.getElementById('input-note');
 
 const searchInput = document.getElementById('search-input');
 const filtroCategoria = document.getElementById('filtro-categoria');
+const filtroPosizione = document.getElementById('filtro-posizione');
 const listaAttivi = document.getElementById('lista-attivi');
 
 const searchInputStorico = document.getElementById('search-input-storico');
@@ -143,6 +145,7 @@ addForm.addEventListener('submit', async (e) => {
     await addDoc(collection(db, 'items'), {
       nome,
       categoria: categoriaSelect.value,
+      posizione: posizioneSelect.value,
       quantita: quantitaInput.value.trim(),
       note: noteInput.value.trim(),
       chi: currentUserName,
@@ -211,9 +214,11 @@ function escapeHtml(str) {
 // --- Render: In freezer ---
 function renderActive() {
   const filtro = filtroCategoria.value;
+  const filtroPos = filtroPosizione.value;
   const cerca = searchInput.value.trim().toLowerCase();
   const list = activeItems.filter(it =>
     (!filtro || it.categoria === filtro) &&
+    (!filtroPos || it.posizione === filtroPos) &&
     (!cerca || it.nome.toLowerCase().includes(cerca))
   );
 
@@ -229,7 +234,7 @@ function renderActive() {
     card.className = 'item-card';
     card.innerHTML = `
       <div class="item-main">
-        <div class="item-title">${escapeHtml(it.nome)}<span class="badge">${escapeHtml(it.categoria || 'Altro')}</span></div>
+        <div class="item-title">${escapeHtml(it.nome)}<span class="badge">${escapeHtml(it.categoria || 'Altro')}</span>${it.posizione ? `<span class="badge badge-pos">${escapeHtml(it.posizione)}</span>` : ''}</div>
         <div class="item-meta">
           Inserito il ${fmtDate(it.dataInserimento)}${giorni !== null ? ` (${giorni} ${giorni === 1 ? 'giorno fa' : 'giorni fa'})` : ''}
           ${it.quantita ? ` · ${escapeHtml(it.quantita)}` : ''}
@@ -269,7 +274,7 @@ function renderHistory() {
     card.className = 'item-card';
     card.innerHTML = `
       <div class="item-main">
-        <div class="item-title">${escapeHtml(it.nome)}<span class="badge">${escapeHtml(it.categoria || 'Altro')}</span></div>
+        <div class="item-title">${escapeHtml(it.nome)}<span class="badge">${escapeHtml(it.categoria || 'Altro')}</span>${it.posizione ? `<span class="badge badge-pos">${escapeHtml(it.posizione)}</span>` : ''}</div>
         <div class="item-meta">
           Inserito il ${fmtDate(it.dataInserimento)} · tolto il ${fmtDate(it.dataRimozione)}
           ${it.quantita ? ` · ${escapeHtml(it.quantita)}` : ''}
@@ -332,5 +337,6 @@ async function deleteItemConfirm(id) {
 
 // --- Filtri ---
 filtroCategoria.addEventListener('change', renderActive);
+filtroPosizione.addEventListener('change', renderActive);
 searchInput.addEventListener('input', renderActive);
 searchInputStorico.addEventListener('input', renderHistory);
